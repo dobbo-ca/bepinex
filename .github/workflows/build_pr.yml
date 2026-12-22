@@ -10,15 +10,15 @@ jobs:
     build:
         runs-on: ubuntu-latest
         steps:
-            -   uses: actions/checkout@v2.3.5
-            -   uses: actions/setup-dotnet@v4
+            -   uses: actions/checkout@1e204e9a9253d643386038d443f96446fa156a97 # v2.3.5
+            -   uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
                 with:
                     dotnet-version: "8.0.x"
             -   name: Build
                 run: |
                     ./build.sh --target Publish
             -   name: Upload Artifacts
-                uses: actions/upload-artifact@v4
+                uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
                 with:
                     path: "./bin/dist/*.zip"
                     name: "BepInEx_CI"

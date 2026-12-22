@@ -6,12 +6,12 @@ jobs:
     build:
         runs-on: ubuntu-latest
         steps:
-            -   uses: actions/checkout@v3
+            -   uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3
                 with:
                     fetch-depth: 0 # Need to fetch all for proper history
             -   name: Collect build info
                 id: info
-                uses: actions/github-script@v6
+                uses: actions/github-script@d7906e4ad0b1822421a7e6a35d5ca353c962f410 # v6
                 with:
                     script: |
                         let buildType = "Development";
@@ -27,14 +27,14 @@ jobs:
                         });
                         core.setOutput("sha_short", shortHash);
                         core.setOutput("build_id", context.runNumber + 600); // builds.bepinex.dev build numbers start at 500
-            -   uses: nrwl/last-successful-commit-action@v1
+            -   uses: nrwl/last-successful-commit-action@f74ee67ed77cc6a9f54c742c8c04b86ae33906fe # v1
                 id: last_successful_commit
                 if: ${{ steps.info.outputs.build_type == 'BleedingEdge' }}
                 with:
                     branch: master
                     workflow_id: build.yml
                     github_token: ${{ secrets.GITHUB_TOKEN }}
-            -   uses: actions/setup-dotnet@v4
+            -   uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
                 with:
                     dotnet-version: "8.0.x"
             -   name: Build
@@ -54,7 +54,7 @@ jobs:
                     changelog=$(git --no-pager log --no-merges --pretty="format:- (\`%h\`) [%an] %s" ${{ steps.last_successful_commit.outputs.commit_hash }}..HEAD | sed ':a;N;$!ba;s/"/\\"/g' | sed ':a;N;$!ba;s/\n/\\n/g')
                     echo "::set-output name=changelog::$changelog"
             -   name: Notify success
-                uses: joelwmale/webhook-action@2.4.1
+                uses: joelwmale/webhook-action@cc1a66f987e1591785273fd6f9d2f7a9d8d7c9cd # 2.4.1
                 env:
                     BEPINEX_DISCORD_WEBHOOK: ${{ secrets.BEPINEX_DISCORD_WEBHOOK }}
                 if: ${{ steps.info.outputs.build_type == 'BleedingEdge' && env.BEPINEX_DISCORD_WEBHOOK != null }}
@@ -72,7 +72,7 @@ jobs:
                           ]
                         }
             -   name: Upload Artifacts
-                uses: actions/upload-artifact@v4
+                uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
                 with:
                     path: "./bin/dist/*.zip"
                     name: "BepInEx_CI_${{ steps.info.outputs.build_type }}_${{ steps.info.outputs.sha_short }}_${{ steps.info.outputs.build_id || 0 }}"
