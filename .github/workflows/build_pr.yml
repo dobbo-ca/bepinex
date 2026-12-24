@@ -1,19 +1,34 @@
 name: Build PR
 
 on:
-    pull_request:
-        branches:
-            - master
-            - v5-lts
+    workflow_call:
+        inputs:
+            ref:
+                description: PR head to build (set by pr.yml)
+                type: string
+                required: true
+
+permissions:
+    contents: read
 
 jobs:
     build:
         runs-on: ubuntu-latest
         steps:
             -   uses: actions/checkout@1e204e9a9253d643386038d443f96446fa156a97 # v2.3.5
+                with:
+                    ref: ${{ inputs.ref }}
+                    persist-credentials: false
             -   uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
                 with:
                     dotnet-version: "8.0.x"
+            -   uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+                with:
+                    path: |
+                        ~/.nuget/packages
+                        bin/.dep_cache
+                    key: deps-${{ hashFiles('**/*.csproj', 'nuget.config', 'build/Program.cs') }}
+                    restore-keys: deps-
             -   name: Build
                 run: |
                     ./build.sh --target Publish

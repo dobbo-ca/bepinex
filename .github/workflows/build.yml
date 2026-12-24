@@ -1,6 +1,9 @@
 name: Build
 
-on: push
+on:
+    push:
+        branches: [master]
+        paths-ignore: ['**.md', 'docs/**', 'LICENSE']
 
 jobs:
     build:
@@ -37,6 +40,13 @@ jobs:
             -   uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
                 with:
                     dotnet-version: "8.0.x"
+            -   uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+                with:
+                    path: |
+                        ~/.nuget/packages
+                        bin/.dep_cache
+                    key: deps-${{ hashFiles('**/*.csproj', 'nuget.config', 'build/Program.cs') }}
+                    restore-keys: deps-
             -   name: Build
                 run: |
                     ./build.sh --target Publish --build-type ${{ steps.info.outputs.build_type }} --build-id ${{ steps.info.outputs.build_id }} --last-build-commit \"${{ steps.last_successful_commit.outputs.commit_hash }}\" --nuget-api-key \"${{ secrets.BEPIN_DEV_NUGET_KEY }}\"

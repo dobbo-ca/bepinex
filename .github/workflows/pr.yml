@@ -1,0 +1,58 @@
+# PR CI starts from a "/ci" comment and reports the "ci" status on the PR head.
+# Docs-only changes build nothing. The comment runs this file from the default branch.
+name: pr
+on:
+  issue_comment:
+    types: [created]
+permissions: {}
+jobs:
+  gate:
+    uses: dobbo-ca/.github/.github/workflows/ci-gate.yml@a05e89a2ba6dda24138ce3af9692f7dc206a7e3c
+    permissions: { contents: read, pull-requests: read, statuses: write }
+
+  build:
+    needs: gate
+    if: needs.gate.outputs.code == 'true'
+    concurrency:
+      group: ci-build-${{ github.event.issue.number }}
+      cancel-in-progress: true
+    permissions: { contents: read }
+    uses: ./.github/workflows/build_pr.yml
+    with:
+      ref: ${{ needs.gate.outputs.sha }}
+
+  # Replaces comment_pr.yml: a workflow_run of a /ci run does not know the PR.
+  comment:
+    needs: [gate, build]
+    permissions:
+      actions: read
+      pull-requests: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        with:
+          # From https://github.com/oprypin/nightly.link/blob/master/.github/workflows/pr-comment.yml
+          script: |
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const artifacts = await github.paginate(
+              github.rest.actions.listWorkflowRunArtifacts, { owner, repo, run_id: context.runId });
+            if (!artifacts.length) return core.error('No artifacts found');
+            const marker = '<!-- bot: nightly-link -->';
+            let body = `${marker}\nDownload the artifacts for this pull request:\n`;
+            for (const art of artifacts) {
+              body += `\n* [${art.name}.zip](https://nightly.link/${owner}/${repo}/actions/artifacts/${art.id}.zip)`;
+            }
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
+            const last = comments.filter((c) => c.body.includes(marker)).pop();
+            if (last) await github.rest.issues.updateComment({ owner, repo, comment_id: last.id, body });
+            else await github.rest.issues.createComment({ owner, repo, issue_number, body });
+
+  report:
+    needs: [gate, build]
+    if: ${{ !cancelled() && needs.gate.outputs.sha != '' }}
+    permissions: { statuses: write }
+    uses: dobbo-ca/.github/.github/workflows/ci-report.yml@a05e89a2ba6dda24138ce3af9692f7dc206a7e3c
+    with:
+      sha: ${{ needs.gate.outputs.sha }}
+      results: ${{ toJSON(needs) }}
